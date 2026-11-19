@@ -1,0 +1,79 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aiidalab-qe-converse"
+version = "0.1.0"
+description = "NMR and EFG plugins for the AiiDAlab Quantum ESPRESSO app"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.12"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Jupyter",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "aiida-core>=2.8,<3",
+    "aiida-qe-converse>=1.0.1,<2",
+    "aiidalab-qe>=26.11.1",
+    "aiidalab-widgets-base>=3,<4",
+    "anywidget>=0.9",
+    "ipywidgets>=8.1,<9",
+    "plotly>=6",
+]
+
+[project.optional-dependencies]
+tests = [
+    "pytest>=8",
+]
+docs = [
+    "myst-parser",
+    "sphinx",
+    "sphinx-book-theme",
+    "sphinx-design",
+]
+pre-commit = [
+    "pre-commit>=4",
+    "ruff>=0.8",
+]
+
+[project.entry-points."aiidalab_qe.plugins"]
+qeconverse = "aiidalab_qe_converse.app:NmrConversePlugin"
+qeefg = "aiidalab_qe_converse.app_efg:EfgPlugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aiidalab_qe_converse"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/docs",
+    "/README.md",
+    "/LICENSE",
+    "/AGENTS.md",
+]
+
+[tool.hatch.envs.pre-commit]
+features = ["pre-commit"]
+scripts.install = "pre-commit install"
+scripts.run = "pre-commit run {args}"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.hatch.envs.docs]
+features = ["docs"]
+scripts.build = "sphinx-build -b html docs docs/_build/html"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E402", "E501"]
+
+[tool.ruff.format]
+quote-style = "double"
