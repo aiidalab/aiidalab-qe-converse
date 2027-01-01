@@ -15,17 +15,23 @@ pseudopotentials are provided by [`aiida-qe-converse`](https://github.com/moritz
 
 ## Installation
 
-Install the backend and this app plugin into the Python environment used by
-the AiiDAlab QE app:
+Install this app plugin into the Python environment used by the AiiDAlab QE
+app. Its current development dependency selects the backend's `standardize`
+branch:
 
 ```shell
-pip install aiida-qe-converse aiidalab-qe-converse
+pip install aiidalab-qe-converse
 ```
 
 Import the backend's GIPAW pseudopotential families into the active AiiDA
 profile with `aiida-qe-converse-setup pseudos`. The QE-CONVERSE executables
 must be compiled and registered as AiiDA codes by the user; see the backend's
 [code examples](https://github.com/moritzgubler/aiidaConverseNMR/tree/main/examples/codes/merlin).
+
+The workflows use their own SCF protocols and GIPAW pseudopotential family
+rather than the app's advanced SCF settings. The integration rejects
+spin-polarized, spin-orbit, Hubbard, and charged calculations. See
+[issues.md](issues.md) for limitations to address in the future React feature.
 
 For development, install this package in editable mode in the QE app
 environment and run the test suite:

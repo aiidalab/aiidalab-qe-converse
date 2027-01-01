@@ -1,71 +1,40 @@
-"""
-Workchain integration for NMR Converse plugin.
-"""
+"""Workchain integration for the NMR shielding plugin."""
+
 from aiida.plugins import WorkflowFactory
 
-# Load the NMR Converse workchain
+from ..app_common.resources import code_options, require_same_computer, update_structure, validate_settings
+
 NmrConverseWorkChain = WorkflowFactory("qeconverse.nmr_converse")
 
 
 def get_builder(codes, structure, parameters, **kwargs):
-    """
-    Get builder for NMR Converse workchain.
+    """Build the NMR workflow from the selected settings and per-code resources."""
+    validate_settings(structure, parameters)
+    settings = parameters["qeconverse"]
+    if not settings["target_atoms"]:
+        raise ValueError("Select at least one atom for the NMR calculation.")
+    pw = codes["pw_nmr"]
+    converse = codes["qeconverse"]
+    require_same_computer(pw["code"], converse["code"])
 
-
-    the key of the parameters dict is the entry point name: qeconverse.
-
-    Args:
-        codes: Dictionary of code nodes (pw_nmr, qeconverse)
-        structure: StructureData node
-        parameters: Configuration parameters dictionary
-        **kwargs: Additional arguments
-
-    Returns:
-        ProcessBuilder for NmrConverseWorkChain
-    """
-    # Extract protocol and settings
-    protocol = parameters["workchain"].get("protocol", "moderate")
-
-    # Extract NMR-specific parameters
-    # kpoints_distance = parameters.get("kpoints_distance", 0.25)
-    # ecutwfc = parameters.get("ecutwfc", 90.0)
-    # conv_thr = parameters.get("conv_thr", 1.0e-10)
-    # mixing_beta = parameters.get("mixing_beta", 0.4)
-    # q_gipaw = parameters.get("q_gipaw", 0.01)
-    # dudk_method = parameters.get("dudk_method", "covariant")
-
-    target_atoms = parameters["qeconverse"].get("target_atoms", None)
-    pseudo_family = parameters["qeconverse"].get("pseudo_family", "gipaw_PBE")
-
-    # Get codes
-    pw_code = codes.get("pw_nmr",{}).get("code",None)
-    converse_code = codes.get("qeconverse",{}).get("code",None)
-
-    # Use the workchain's get_builder_from_protocol method
-    builder = NmrConverseWorkChain.get_builder_from_protocol(
-        pw_code=pw_code,
-        converse_code=converse_code,
+    return NmrConverseWorkChain.get_builder_from_protocol(
+        pw_code=pw["code"],
+        converse_code=converse["code"],
         structure=structure,
-        protocol=protocol,
-        pseudo_family=pseudo_family,
-        target_atoms=target_atoms,
-        # overrides={
-        #     "kpoints_distance": kpoints_distance,
-        #     "ecutwfc": ecutwfc,
-        #     "conv_thr": conv_thr,
-        #     "mixing_beta": mixing_beta,
-        #     "q_gipaw": q_gipaw,
-        # },
-        # dudk_method=dudk_method,
-        **kwargs
+        protocol=parameters["workchain"]["protocol"],
+        electronic_type=parameters["workchain"]["electronic_type"],
+        pseudo_family=settings["pseudo_family"],
+        target_atoms=settings["target_atoms"],
+        pw_options=code_options(pw),
+        converse_options=code_options(converse),
+        pw_parallelization=pw.get("parallelization") or None,
+        npool=1,
+        **kwargs,
     )
 
-    return builder
 
-
-# Export workchain and builder function
 workchain_and_builder = {
     "workchain": NmrConverseWorkChain,
-    "exclude": ("clean_workdir",),
     "get_builder": get_builder,
+    "update_inputs": update_structure,
 }

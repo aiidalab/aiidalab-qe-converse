@@ -5,6 +5,7 @@ import ipywidgets as ipw
 from aiidalab_qe.common.panel import ResultsPanel
 from aiidalab_widgets_base.viewers import StructureDataViewer
 
+from ...app_common.sites import site_index_from_label
 from .model import NMRResultsModel
 
 
@@ -130,8 +131,6 @@ class NMRResultsPanel(ResultsPanel[NMRResultsModel]):
 
     def _update_tensor_display(self, change):
         """Update tensor display for selected atom."""
-        import re
-
         atom_label = change["new"]
         if atom_label not in self._model.chemical_shift_tensors:
             self.tensor_display.value = "<p>No tensor data available for this atom.</p>"
@@ -166,16 +165,13 @@ class NMRResultsPanel(ResultsPanel[NMRResultsModel]):
         self.tensor_display.value = html
 
         # Update structure viewer highlighting
-        if hasattr(self, 'structure_viewer'):
-            match = re.match(r"([A-Za-z]+)(\d+)", atom_label)
-            if match:
-                index = int(match.group(2)) - 1  # Convert to 0-based
+        if hasattr(self, 'structure_viewer') and self._model.structure:
+            index = site_index_from_label(self._model.structure, atom_label)
+            if index is not None:
                 self.structure_viewer.displayed_selection = [index]
 
     def _render_structure_view(self):
         """Render structure with selected atom highlighted."""
-        import re
-
         if not self._model.structure:
             return None
 
@@ -183,9 +179,8 @@ class NMRResultsPanel(ResultsPanel[NMRResultsModel]):
 
         # Highlight the currently selected atom (if atom_selector exists)
         if hasattr(self, 'atom_selector') and self.atom_selector.value:
-            match = re.match(r"([A-Za-z]+)(\d+)", self.atom_selector.value)
-            if match:
-                index = int(match.group(2)) - 1  # Convert to 0-based
+            index = site_index_from_label(self._model.structure, self.atom_selector.value)
+            if index is not None:
                 self.structure_viewer.displayed_selection = [index]
 
         return ipw.VBox([

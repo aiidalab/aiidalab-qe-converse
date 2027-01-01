@@ -11,10 +11,12 @@ class NMRConfigurationSettingPanel(AtomSelectionConfigPanel):
     """Panel for configuring NMR Converse calculations."""
 
     title = "NMR"
-    identifier = "nmr_converse"
+    identifier = "qeconverse"
 
     def render(self):
         """Render the configuration panel."""
+        if self.rendered:
+            return
         if (hasattr(self._model, 'input_structure') and
                 self._model.input_structure is not None and
                 not self._model.atom_info):
@@ -24,3 +26,4 @@ class NMRConfigurationSettingPanel(AtomSelectionConfigPanel):
             self._render_atom_selection(),
             self._render_pseudo_section(),
         ]
+        self.rendered = True

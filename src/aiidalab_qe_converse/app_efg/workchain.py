@@ -1,40 +1,38 @@
 """Workchain integration for the EFG plugin."""
+
 from aiida.plugins import WorkflowFactory
+
+from ..app_common.resources import code_options, require_same_computer, update_structure, validate_settings
 
 EfgWorkChain = WorkflowFactory("qeconverse.efg")
 
 
 def get_builder(codes, structure, parameters, **kwargs):
-    """Build an :class:`EfgWorkChain` builder from the GUI parameters.
+    """Build the EFG workflow from the selected settings and per-code resources."""
+    validate_settings(structure, parameters)
+    settings = parameters["qeefg"]
+    pw = codes["pw_efg"]
+    efg = codes["qeefg"]
+    require_same_computer(pw["code"], efg["code"])
 
-    The key of the per-plugin ``parameters`` dict is the entry point name
-    (``qeefg``); ``codes`` carries ``pw_efg`` and ``qeefg``.
-    """
-    protocol = parameters["workchain"].get("protocol", "moderate")
-
-    efg_params = parameters.get("qeefg", {})
-    target_atoms = efg_params.get("target_atoms", None)
-    nuclear_data = efg_params.get("nuclear_data", None) or None
-    pseudo_family = efg_params.get("pseudo_family", "gipaw_PBE")
-
-    pw_code = codes.get("pw_efg", {}).get("code", None)
-    efg_code = codes.get("qeefg", {}).get("code", None)
-
-    builder = EfgWorkChain.get_builder_from_protocol(
-        pw_code=pw_code,
-        efg_code=efg_code,
+    return EfgWorkChain.get_builder_from_protocol(
+        pw_code=pw["code"],
+        efg_code=efg["code"],
         structure=structure,
-        protocol=protocol,
-        pseudo_family=pseudo_family,
-        target_atoms=target_atoms,
-        nuclear_data=nuclear_data,
-        **kwargs
+        protocol=parameters["workchain"]["protocol"],
+        electronic_type=parameters["workchain"]["electronic_type"],
+        pseudo_family=settings["pseudo_family"],
+        target_atoms=settings.get("target_atoms"),
+        nuclear_data=settings["nuclear_data"] or None,
+        pw_options=code_options(pw),
+        efg_options=code_options(efg),
+        pw_parallelization=pw.get("parallelization") or None,
+        **kwargs,
     )
-    return builder
 
 
 workchain_and_builder = {
     "workchain": EfgWorkChain,
-    "exclude": ("clean_workdir",),
     "get_builder": get_builder,
+    "update_inputs": update_structure,
 }

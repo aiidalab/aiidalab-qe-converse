@@ -13,7 +13,7 @@ from aiida_qe_converse.postprocessing.quadrupolar_spectrum import (
     single_crystal_lines,
 )
 from aiida_qe_converse.postprocessing.spectrum_export import spectrum_csv
-from aiida_qe_converse.utils.nuclear import (
+from aiida_qe_converse.nuclear import (
     default_gamma,
     default_q_i,
     isotope_entry,
@@ -35,6 +35,7 @@ from app_simulator.spectrum_plot import (
     stick_block,
 )
 
+from ...app_common.sites import site_index_from_label
 from .model import EFGResultsModel
 
 
@@ -199,8 +200,6 @@ class EFGResultsPanel(ResultsPanel[EFGResultsModel]):
         ])
 
     def _update_tensor_display(self, change):
-        import re
-
         atom_label = change["new"]
         if atom_label not in self._model.efg_tensors:
             self.tensor_display.value = "<p>No tensor data available for this atom.</p>"
@@ -264,10 +263,9 @@ class EFGResultsPanel(ResultsPanel[EFGResultsModel]):
             html += "</table>"
         self.tensor_display.value = html
 
-        if hasattr(self, 'structure_viewer'):
-            match = re.match(r"([A-Za-z][A-Za-z0-9]*?)(\d+)$", atom_label)
-            if match:
-                index = int(match.group(2)) - 1
+        if hasattr(self, 'structure_viewer') and self._model.structure:
+            index = site_index_from_label(self._model.structure, atom_label)
+            if index is not None:
                 self.structure_viewer.displayed_selection = [index]
 
     # ---------------- quadrupolar spectrum (eqs 2.28-2.33, Fig 2.3) ----------------
@@ -278,16 +276,13 @@ class EFGResultsPanel(ResultsPanel[EFGResultsModel]):
                 if label in self._model.efg_tensors]
 
     def _atom_element(self, label):
-        import re
-        m = re.match(r"([A-Za-z][A-Za-z0-9]*?)(\d+)$", label)
-        if not m or not self._model.structure:
+        if not self._model.structure:
             return None
-        idx = int(m.group(2)) - 1
-        try:
-            site = self._model.structure.sites[idx]
-            return self._model.structure.get_kind(site.kind_name).symbols[0]
-        except Exception:
+        idx = site_index_from_label(self._model.structure, label)
+        if idx is None:
             return None
+        site = self._model.structure.sites[idx]
+        return self._model.structure.get_kind(site.kind_name).symbol
 
     def _render_spectrum_section(self):
         atoms = self._quadrupolar_atoms()
@@ -463,7 +458,7 @@ class EFGResultsPanel(ResultsPanel[EFGResultsModel]):
         self._spec_single_box.layout.display = "" if show_direction else "none"
         self._recompute_spectrum()
 
-    # shared with the standalone simulator app (data/nuclear.py)
+    # Shared with the standalone simulator.
     _matching_isotope = staticmethod(matching_isotope)
 
     def _spec_on_atom_change(self):
@@ -751,16 +746,13 @@ class EFGResultsPanel(ResultsPanel[EFGResultsModel]):
         self._set_spec_export({"meta": meta, "blocks": export_blocks})
 
     def _render_structure_view(self):
-        import re
-
         if not self._model.structure:
             return None
 
         self.structure_viewer = StructureDataViewer(self._model.structure)
         if hasattr(self, 'atom_selector') and self.atom_selector.value:
-            match = re.match(r"([A-Za-z][A-Za-z0-9]*?)(\d+)$", self.atom_selector.value)
-            if match:
-                index = int(match.group(2)) - 1
+            index = site_index_from_label(self._model.structure, self.atom_selector.value)
+            if index is not None:
                 self.structure_viewer.displayed_selection = [index]
 
         return ipw.VBox([

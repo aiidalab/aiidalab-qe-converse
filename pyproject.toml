@@ -43,6 +43,9 @@ pre-commit = [
 qeconverse = "aiidalab_qe_converse.app:NmrConversePlugin"
 qeefg = "aiidalab_qe_converse.app_efg:EfgPlugin"
 
+[tool.hatch.metadata]
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/aiidalab_qe_converse"]
 
@@ -52,6 +55,7 @@ include = [
     "/tests",
     "/docs",
     "/README.md",
+    "/issues.md",
     "/LICENSE",
     "/AGENTS.md",
 ]

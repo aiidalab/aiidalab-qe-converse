@@ -9,7 +9,7 @@ class NMRResourceSettingsModel(PluginResourceSettingsModel):
     """Resource settings for NMR Converse calculations."""
 
     title = "NMR Resources"
-    identifier = "nmr_converse"
+    identifier = "qeconverse"
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

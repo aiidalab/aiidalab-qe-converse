@@ -7,11 +7,11 @@ add their own extra traits; the EFG panel adds the Q/I override widget on top).
 """
 import ipywidgets as ipw
 from aiidalab_qe.common.mixins import HasInputStructure
-from aiidalab_qe.common.panel import ConfigurationSettingsModel, ConfigurationSettingsPanel
+from aiidalab_qe.common.panel import ConfigurationSettingsPanel, PanelModel
 from traitlets import Dict, List, Unicode, observe
 
 
-class AtomSelectionConfigModel(ConfigurationSettingsModel, HasInputStructure):
+class AtomSelectionConfigModel(PanelModel, HasInputStructure):
     """Configuration model holding a per-site selection over the structure."""
 
     # In current aiidalab-qe, ``HasInputStructure`` exposes the *trait*
@@ -46,7 +46,7 @@ class AtomSelectionConfigModel(ConfigurationSettingsModel, HasInputStructure):
 
         atom_list = []
         for idx, site in enumerate(structure.sites):
-            atom_list.append((idx, site.kind_name, site.kind_name))
+            atom_list.append((idx, structure.get_kind(site.kind_name).symbol, site.kind_name))
         self.atom_info = atom_list
 
         self.atom_selection = {idx: True for idx in range(len(structure.sites))}
@@ -69,6 +69,8 @@ class AtomSelectionConfigModel(ConfigurationSettingsModel, HasInputStructure):
 
     def set_model_state(self, parameters):
         for key, value in parameters.items():
+            if key == "atom_selection":
+                value = {int(index): selected for index, selected in value.items()}
             if key in self.traits():
                 self.set_trait(key, value)
 
@@ -168,7 +170,7 @@ class AtomSelectionConfigPanel(ConfigurationSettingsPanel):
         """)
 
         scrollable_output = ipw.Output(
-            layout=ipw.Layout(height="250px", overflow_y="scroll", border="1px solid #ddd")
+            layout=ipw.Layout(height="250px", overflow="auto", border="1px solid #ddd")
         )
         rows_vbox = ipw.VBox(checkbox_rows)
         with scrollable_output:
@@ -210,7 +212,10 @@ class AtomSelectionConfigPanel(ConfigurationSettingsPanel):
             "<p>EFG / NMR calculations <b>require GIPAW</b> norm-conserving "
             "pseudopotentials (with reconstruction data). The pseudopotential "
             "family chosen in the <i>Advanced</i> step is <b>not used</b> here — "
-            "the GIPAW library selected below is used instead.</p>"
+            "the GIPAW library selected below is used instead. Other advanced SCF "
+            "settings are also not applied; these workflows use their own protocol. "
+            "Spin-polarized, spin-orbit, Hubbard and charged calculations are not "
+            "supported by this app integration.</p>"
         )
 
         families = list_gipaw_pseudo_families() or ["gipaw_PBE", "gipaw_PBEsol"]

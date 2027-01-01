@@ -4,7 +4,7 @@ plus a per-element Q / I override table seeded from the built-in nuclear-data
 table. No per-atom selection — qe-efg.x computes all atoms in one cheap run.
 """
 import ipywidgets as ipw
-from aiida_qe_converse.utils.nuclear import default_q_i, isotope_entry, isotopes_for
+from aiida_qe_converse.nuclear import default_q_i, isotope_entry, isotopes_for
 
 from ...app_common.atom_selection import AtomSelectionConfigPanel
 from .model import EFGConfigurationSettingsModel
@@ -26,6 +26,8 @@ class EFGConfigurationSettingPanel(AtomSelectionConfigPanel):
 
     def render(self):
         """Render the configuration panel."""
+        if self.rendered:
+            return
         if (hasattr(self._model, 'input_structure') and
                 self._model.input_structure is not None and
                 not self._model.atom_info):
@@ -43,6 +45,7 @@ class EFGConfigurationSettingPanel(AtomSelectionConfigPanel):
             pseudo_container,
             nuclear_data_container,
         ]
+        self.rendered = True
 
     def _structure_elements(self):
         """Distinct element symbols present in the current structure."""
