@@ -17,7 +17,6 @@ classifiers = [
 dependencies = [
     "aiida-core>=2.8,<3",
     "aiida-qe-converse @ git+https://github.com/edan-bainglass/aiida-qe-converse.git@standardize",
-    "aiidalab-qe>=26.11.1",
     "aiidalab-widgets-base>=3,<4",
     "anywidget>=0.9",
     "ipywidgets>=8.1,<9",
